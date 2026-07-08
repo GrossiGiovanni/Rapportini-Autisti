@@ -1,0 +1,60 @@
+-- =============================================================================
+-- ESEMPIO di seed per la tabella profiles - NON eseguire così com'è!
+--
+-- Questo file contiene SOLO placeholder. Nessun UUID reale, nessuna email,
+-- nessuna password. Procedura corretta:
+--
+-- 1. Crea gli utenti dalla dashboard Supabase:
+--    Authentication -> Users -> "Add user" (o "Invite user")
+--    Un utente per ciascuna persona (usa le email aziendali reali).
+--
+-- 2. Recupera l'UUID di ogni utente appena creato:
+--    Authentication -> Users -> colonna "UID"
+--    (oppure: select id, email from auth.users; nel SQL Editor)
+--
+-- 3. Sostituisci qui sotto i placeholder REPLACE_WITH_..._UUID con gli UUID
+--    reali, decommenta le INSERT e esegui nel SQL Editor.
+--
+-- Il company_id '11111111-1111-1111-1111-111111111111' è quello della company
+-- demo EUROSARDA creata da supabase/seed.sql.
+-- =============================================================================
+
+-- Lello Podda - autista (role: driver)
+-- insert into public.profiles (id, company_id, full_name, role, active)
+-- values (
+--   'REPLACE_WITH_LELLO_PODDA_UUID',
+--   '11111111-1111-1111-1111-111111111111',
+--   'Lello Podda',
+--   'driver',
+--   true
+-- );
+
+-- Lorena Poggio - ufficio (role: office)
+-- insert into public.profiles (id, company_id, full_name, role, active)
+-- values (
+--   'REPLACE_WITH_LORENA_POGGIO_UUID',
+--   '11111111-1111-1111-1111-111111111111',
+--   'Lorena Poggio',
+--   'office',
+--   true
+-- );
+
+-- Giovanni Grossi - amministratore (role: admin)
+-- insert into public.profiles (id, company_id, full_name, role, active)
+-- values (
+--   'REPLACE_WITH_GIOVANNI_GROSSI_UUID',
+--   '11111111-1111-1111-1111-111111111111',
+--   'Giovanni Grossi',
+--   'admin',
+--   true
+-- );
+
+-- Aris Grossi - amministratore (role: admin)
+-- insert into public.profiles (id, company_id, full_name, role, active)
+-- values (
+--   'REPLACE_WITH_ARIS_GROSSI_UUID',
+--   '11111111-1111-1111-1111-111111111111',
+--   'Aris Grossi',
+--   'admin',
+--   true
+-- );
