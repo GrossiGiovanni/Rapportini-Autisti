@@ -83,22 +83,8 @@ export async function saveReport(
     };
   }
 
-  // All'invio la checklist deve coprire tutte le voci attive del template.
-  if (mode === "submit") {
-    const { data: templateItems } = await supabase
-      .from("checklist_template_items")
-      .select("id")
-      .eq("active", true);
-
-    const answered = new Set(data.checklist.map((c) => c.checklist_item_id));
-    const missing = (templateItems ?? []).filter((t) => !answered.has(t.id));
-    if (missing.length > 0) {
-      return {
-        ok: false,
-        error: "Completare tutte le voci della checklist prima dell'invio",
-      };
-    }
-  }
+  // La checklist è facoltativa: lo schema Zod garantisce comunque la nota
+  // obbligatoria sulle voci compilate come Non OK.
 
   const reportFields = {
     company_id: profile.company_id,

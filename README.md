@@ -199,8 +199,8 @@ middleware.ts              # Refresh sessione + protezione route
 ## Wizard rapportino (mobile-first, 5 step)
 
 1. **Dati giornata** — data, mezzo, km partenza, ora inizio mattino
-2. **Checklist pre-start** — OK / Non OK / N.A. per ogni voce; nota
-   obbligatoria se "Non OK"
+2. **Checklist pre-start** — facoltativa e saltabile; OK / Non OK / N.A.
+   per voce, nota obbligatoria se "Non OK"
 3. **Tratte** — N tratte (partenza, arrivo, cliente/commessa e note opzionali)
 4. **Chiusura giornata** — km arrivo, orari, ore normali/straordinarie,
    trasferta, note
@@ -208,9 +208,9 @@ middleware.ts              # Refresh sessione + protezione route
    qualsiasi momento)
 
 Validazioni chiave (frontend + Zod lato server + vincoli/RLS lato DB):
-km arrivo > km partenza, almeno una tratta, checklist completa all'invio,
-rapportini `approved` non modificabili dal driver, utenti/mezzi inattivi
-bloccati.
+km arrivo > km partenza, almeno una tratta, nota obbligatoria sulle voci
+checklist "Non OK", rapportini `approved` non modificabili dal driver,
+utenti/mezzi inattivi bloccati.
 
 ## Sicurezza
 

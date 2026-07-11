@@ -164,12 +164,10 @@ export function ReportWizard({ vehicles, checklistItems, existing }: WizardProps
       }
     }
     if (index === 1) {
+      // La checklist è facoltativa: si controllano solo le voci compilate.
       for (const item of checklistItems) {
         const answer = checklist[item.id];
-        if (!answer?.status) {
-          return `Completare la voce "${item.label}"`;
-        }
-        if (answer.status === "not_ok" && !answer.note.trim()) {
+        if (answer?.status === "not_ok" && !answer.note.trim()) {
           return `Inserire una nota per "${item.label}" (voce Non OK)`;
         }
       }
@@ -352,8 +350,12 @@ export function ReportWizard({ vehicles, checklistItems, existing }: WizardProps
 
       {/* Step 2 - Checklist pre-start */}
       {step === 1 && (
-        <Card title="Checklist pre-start">
+        <Card title="Checklist pre-start (facoltativa)">
           <div className="space-y-4">
+            <p className="text-sm text-gray-500">
+              Puoi saltare questo passaggio con &quot;Avanti&quot;. Se segnali
+              una voce come Non OK, la nota è obbligatoria.
+            </p>
             {checklistItems.map((item) => {
               const answer = checklist[item.id];
               return (
