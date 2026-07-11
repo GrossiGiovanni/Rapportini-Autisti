@@ -37,3 +37,5 @@ next-env.d.ts
 # supabase local
 supabase/.branches
 supabase/.temp
+# file locali con dati reali (UUID utenti, ecc.) - mai committare
+*.local.sql
