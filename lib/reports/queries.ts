@@ -63,23 +63,45 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
         .order("created_at"),
     ]);
 
-  // Mezzo principale + semirimorchi delle tratte in un'unica query
+  // Mezzo principale + semirimorchi delle tratte in un'unica query,
+  // in parallelo con i nomi dei profili coinvolti (autista, approvatore,
+  // attori dello storico — visibili in base alle RLS su profiles).
   const vehicleIds = new Set<string>();
   if (report.vehicle_id) vehicleIds.add(report.vehicle_id);
   for (const r of routesRes.data ?? []) {
     if (r.trailer_id) vehicleIds.add(r.trailer_id);
   }
+
+  const profileIds = new Set<string>();
+  if (report.driver_id) profileIds.add(report.driver_id);
+  if (report.approved_by) profileIds.add(report.approved_by);
+  for (const h of historyRes.data ?? []) {
+    if (h.actor_id) profileIds.add(h.actor_id);
+  }
+
+  const [vehiclesRes, profilesRes] = await Promise.all([
+    vehicleIds.size > 0
+      ? supabase
+          .from("vehicles")
+          .select("id, plate, model, vehicle_type")
+          .in("id", Array.from(vehicleIds))
+      : Promise.resolve({ data: null }),
+    profileIds.size > 0
+      ? supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", Array.from(profileIds))
+      : Promise.resolve({ data: null }),
+  ]);
+
   const vehiclesById = new Map<
     string,
     Pick<Vehicle, "id" | "plate" | "model" | "vehicle_type">
   >();
-  if (vehicleIds.size > 0) {
-    const { data: vehicles } = await supabase
-      .from("vehicles")
-      .select("id, plate, model, vehicle_type")
-      .in("id", Array.from(vehicleIds));
-    for (const v of vehicles ?? []) vehiclesById.set(v.id, v);
-  }
+  for (const v of vehiclesRes.data ?? []) vehiclesById.set(v.id, v);
+
+  const nameMap = new Map<string, string>();
+  for (const p of profilesRes.data ?? []) nameMap.set(p.id, p.full_name);
 
   const routes: RouteDetail[] = (routesRes.data ?? []).map((r) => ({
     ...r,
@@ -104,26 +126,6 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
       };
     })
     .sort((a, b) => a.sort_order - b.sort_order);
-
-  // Nomi di autista, approvatore e attori dello storico (visibili in base
-  // alle RLS su profiles: un driver vede solo il proprio nome).
-  const profileIds = new Set<string>();
-  if (report.driver_id) profileIds.add(report.driver_id);
-  if (report.approved_by) profileIds.add(report.approved_by);
-  for (const h of historyRes.data ?? []) {
-    if (h.actor_id) profileIds.add(h.actor_id);
-  }
-
-  const nameMap = new Map<string, string>();
-  if (profileIds.size > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", Array.from(profileIds));
-    for (const p of profiles ?? []) {
-      nameMap.set(p.id, p.full_name);
-    }
-  }
 
   const history: HistoryDetailItem[] = (historyRes.data ?? []).map((h) => ({
     ...h,
