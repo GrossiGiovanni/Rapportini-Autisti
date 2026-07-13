@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { saveVehicle } from "@/lib/admin/actions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { VEHICLE_TYPE_LABELS } from "@/lib/utils";
+import type { VehicleType } from "@/types/database.types";
 
 export function VehicleForm() {
   const router = useRouter();
   const [plate, setPlate] = useState("");
+  const [vehicleType, setVehicleType] = useState<VehicleType>("trattore");
   const [model, setModel] = useState("");
   const [currentKm, setCurrentKm] = useState("");
   const [notes, setNotes] = useState("");
@@ -22,6 +26,7 @@ export function VehicleForm() {
 
     const result = await saveVehicle({
       plate,
+      vehicle_type: vehicleType,
       model,
       current_km: currentKm,
       active: true,
@@ -49,12 +54,24 @@ export function VehicleForm() {
           value={plate}
           onChange={(e) => setPlate(e.target.value.toUpperCase())}
         />
-        <Input
-          label="Modello"
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-        />
+        <Select
+          label="Tipologia"
+          required
+          value={vehicleType}
+          onChange={(e) => setVehicleType(e.target.value as VehicleType)}
+        >
+          {(Object.keys(VEHICLE_TYPE_LABELS) as VehicleType[]).map((type) => (
+            <option key={type} value={type}>
+              {VEHICLE_TYPE_LABELS[type]}
+            </option>
+          ))}
+        </Select>
       </div>
+      <Input
+        label="Modello"
+        value={model}
+        onChange={(e) => setModel(e.target.value)}
+      />
       <div className="grid grid-cols-2 gap-3">
         <Input
           label="Km attuali"

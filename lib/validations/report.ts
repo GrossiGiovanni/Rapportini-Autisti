@@ -23,6 +23,11 @@ export const routeSchema = z.object({
   customer: optionalText,
   job_reference: optionalText,
   notes: optionalText,
+  // Semirimorchio usato nella tratta (solo se il mezzo è un trattore)
+  trailer_id: z
+    .union([z.string().uuid(), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v ? v : null)),
 });
 
 export const checklistAnswerSchema = z

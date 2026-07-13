@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { VehicleForm } from "@/components/forms/VehicleForm";
 import { VehicleRowActions } from "@/components/forms/VehicleRowActions";
-import { formatNumber } from "@/lib/utils";
+import { formatNumber, VEHICLE_TYPE_LABELS } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Mezzi",
@@ -36,6 +36,10 @@ export default async function AdminVehiclesPage() {
               <span className="font-medium text-gray-900">{v.plate}</span>
             ),
           },
+          {
+            header: "Tipologia",
+            cell: (v) => VEHICLE_TYPE_LABELS[v.vehicle_type],
+          },
           { header: "Modello", cell: (v) => v.model ?? "—" },
           {
             header: "Km attuali",
@@ -54,7 +58,13 @@ export default async function AdminVehiclesPage() {
           },
           {
             header: "Azioni",
-            cell: (v) => <VehicleRowActions vehicleId={v.id} active={v.active} />,
+            cell: (v) => (
+              <VehicleRowActions
+                vehicleId={v.id}
+                active={v.active}
+                vehicleType={v.vehicle_type}
+              />
+            ),
           },
         ]}
       />

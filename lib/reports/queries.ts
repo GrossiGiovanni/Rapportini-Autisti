@@ -17,12 +17,14 @@ export interface HistoryDetailItem extends ReportStatusHistory {
   actor_name: string | null;
 }
 
+export type RouteDetail = ReportRoute & { trailer_plate: string | null };
+
 export interface ReportDetail {
   report: DailyReport;
-  vehicle: Pick<Vehicle, "id" | "plate" | "model"> | null;
+  vehicle: Pick<Vehicle, "id" | "plate" | "model" | "vehicle_type"> | null;
   driver_name: string | null;
   approver_name: string | null;
-  routes: ReportRoute[];
+  routes: RouteDetail[];
   checklist: ChecklistDetailItem[];
   history: HistoryDetailItem[];
 }
@@ -43,15 +45,8 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
 
   if (!report) return null;
 
-  const [vehicleRes, routesRes, checklistRes, templatesRes, historyRes] =
+  const [routesRes, checklistRes, templatesRes, historyRes] =
     await Promise.all([
-      report.vehicle_id
-        ? supabase
-            .from("vehicles")
-            .select("id, plate, model")
-            .eq("id", report.vehicle_id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
       supabase
         .from("report_routes")
         .select("*")
@@ -67,6 +62,31 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
         .eq("report_id", id)
         .order("created_at"),
     ]);
+
+  // Mezzo principale + semirimorchi delle tratte in un'unica query
+  const vehicleIds = new Set<string>();
+  if (report.vehicle_id) vehicleIds.add(report.vehicle_id);
+  for (const r of routesRes.data ?? []) {
+    if (r.trailer_id) vehicleIds.add(r.trailer_id);
+  }
+  const vehiclesById = new Map<
+    string,
+    Pick<Vehicle, "id" | "plate" | "model" | "vehicle_type">
+  >();
+  if (vehicleIds.size > 0) {
+    const { data: vehicles } = await supabase
+      .from("vehicles")
+      .select("id, plate, model, vehicle_type")
+      .in("id", Array.from(vehicleIds));
+    for (const v of vehicles ?? []) vehiclesById.set(v.id, v);
+  }
+
+  const routes: RouteDetail[] = (routesRes.data ?? []).map((r) => ({
+    ...r,
+    trailer_plate: r.trailer_id
+      ? vehiclesById.get(r.trailer_id)?.plate ?? null
+      : null,
+  }));
 
   const templateMap = new Map(
     (templatesRes.data ?? []).map((t) => [t.id, t])
@@ -112,14 +132,16 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
 
   return {
     report,
-    vehicle: vehicleRes.data ?? null,
+    vehicle: report.vehicle_id
+      ? vehiclesById.get(report.vehicle_id) ?? null
+      : null,
     driver_name: report.driver_id
       ? nameMap.get(report.driver_id) ?? null
       : null,
     approver_name: report.approved_by
       ? nameMap.get(report.approved_by) ?? null
       : null,
-    routes: routesRes.data ?? [],
+    routes,
     checklist,
     history,
   };
@@ -137,6 +159,7 @@ export interface ReportListItem {
   report: DailyReport;
   driver_name: string | null;
   plate: string | null;
+  vehicle_type: string | null;
 }
 
 /**
@@ -177,22 +200,86 @@ export async function listReports(
       ? supabase.from("profiles").select("id, full_name").in("id", driverIds)
       : Promise.resolve({ data: [] as Array<{ id: string; full_name: string }> }),
     vehicleIds.length > 0
-      ? supabase.from("vehicles").select("id, plate").in("id", vehicleIds)
-      : Promise.resolve({ data: [] as Array<{ id: string; plate: string }> }),
+      ? supabase
+          .from("vehicles")
+          .select("id, plate, vehicle_type")
+          .in("id", vehicleIds)
+      : Promise.resolve({
+          data: [] as Array<{
+            id: string;
+            plate: string;
+            vehicle_type: string;
+          }>,
+        }),
   ]);
 
   const driverMap = new Map(
     (profilesRes.data ?? []).map((p) => [p.id, p.full_name])
   );
-  const vehicleMap = new Map(
-    (vehiclesRes.data ?? []).map((v) => [v.id, v.plate])
-  );
+  const vehicleMap = new Map((vehiclesRes.data ?? []).map((v) => [v.id, v]));
 
-  return reports.map((report) => ({
-    report,
-    driver_name: report.driver_id
-      ? driverMap.get(report.driver_id) ?? null
-      : null,
-    plate: report.vehicle_id ? vehicleMap.get(report.vehicle_id) ?? null : null,
-  }));
+  return reports.map((report) => {
+    const vehicle = report.vehicle_id
+      ? vehicleMap.get(report.vehicle_id)
+      : undefined;
+    return {
+      report,
+      driver_name: report.driver_id
+        ? driverMap.get(report.driver_id) ?? null
+        : null,
+      plate: vehicle?.plate ?? null,
+      vehicle_type: vehicle?.vehicle_type ?? null,
+    };
+  });
+}
+
+/**
+ * Targhe dei semirimorchi usati (distinte, in ordine di tratta) per ciascun
+ * rapportino. Usato dall'export CSV.
+ */
+export async function getTrailerPlatesByReport(
+  reportIds: string[]
+): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  if (reportIds.length === 0) return result;
+
+  const supabase = await createClient();
+
+  const routes: Array<{ report_id: string | null; trailer_id: string | null; route_order: number }> =
+    [];
+  // in() a blocchi per evitare URL troppo lunghe
+  for (let i = 0; i < reportIds.length; i += 200) {
+    const chunk = reportIds.slice(i, i + 200);
+    const { data } = await supabase
+      .from("report_routes")
+      .select("report_id, trailer_id, route_order")
+      .in("report_id", chunk)
+      .not("trailer_id", "is", null)
+      .order("route_order");
+    routes.push(...(data ?? []));
+  }
+  if (routes.length === 0) return result;
+
+  const trailerIds = Array.from(
+    new Set(routes.map((r) => r.trailer_id).filter((v): v is string => !!v))
+  );
+  const plateMap = new Map<string, string>();
+  for (let i = 0; i < trailerIds.length; i += 200) {
+    const chunk = trailerIds.slice(i, i + 200);
+    const { data } = await supabase
+      .from("vehicles")
+      .select("id, plate")
+      .in("id", chunk);
+    for (const v of data ?? []) plateMap.set(v.id, v.plate);
+  }
+
+  for (const route of routes) {
+    if (!route.report_id || !route.trailer_id) continue;
+    const plate = plateMap.get(route.trailer_id);
+    if (!plate) continue;
+    const list = result.get(route.report_id) ?? [];
+    if (!list.includes(plate)) list.push(plate);
+    result.set(route.report_id, list);
+  }
+  return result;
 }

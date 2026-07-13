@@ -17,7 +17,7 @@ dell'ufficio, export CSV.
 | --- | --- |
 | `driver` | Crea e invia i propri rapportini; vede solo i propri; modifica solo quelli in stato `draft` o `rejected` |
 | `office` | Vede tutti i rapportini dell'azienda; approva/respinge; note ufficio; export CSV |
-| `admin` | Come office + gestione utenti, autisti e mezzi |
+| `admin` | Come office + gestione utenti, autisti e mezzi (tipologie trattore/semirimorchio/motrice, assegnazione del mezzo principale agli autisti con storico) |
 
 ## Flusso stati rapportino
 
@@ -80,6 +80,9 @@ Dalla dashboard Supabase → **SQL Editor**, esegui in ordine:
 
 1. `supabase/migrations/0001_initial_schema.sql` — tabelle, indici, trigger
 2. `supabase/migrations/0002_rls_policies.sql` — funzioni helper + RLS
+3. `supabase/migrations/0003_vehicle_types.sql` — tipologie mezzo
+   (trattore/semirimorchio/motrice), semirimorchio per tratta, trigger di
+   integrità e RLS aggiornate
 
 In alternativa con la CLI Supabase:
 
@@ -198,10 +201,14 @@ middleware.ts              # Refresh sessione + protezione route
 
 ## Wizard rapportino (mobile-first, 5 step)
 
-1. **Dati giornata** — data, mezzo, km partenza, ora inizio mattino
+1. **Dati giornata** — data, mezzo (il mezzo principale assegnato
+   all'autista è preselezionato), km partenza, ora inizio mattino
 2. **Checklist pre-start** — facoltativa e saltabile; OK / Non OK / N.A.
    per voce, nota obbligatoria se "Non OK"
-3. **Tratte** — N tratte (partenza, arrivo, cliente/commessa e note opzionali)
+3. **Tratte** — N tratte (partenza, arrivo, cliente/commessa e note
+   opzionali); se il mezzo è un **trattore**, ogni tratta può indicare il
+   semirimorchio agganciato (può cambiare tra una tratta e l'altra); con una
+   **motrice** il campo non compare
 4. **Chiusura giornata** — km arrivo, orari, ore normali/straordinarie,
    trasferta, note
 5. **Riepilogo e invio** — conferma dati e invio (oppure salvataggio bozza in

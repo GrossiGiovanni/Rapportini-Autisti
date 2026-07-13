@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/profile";
-import { listReports } from "@/lib/reports/queries";
+import { getTrailerPlatesByReport, listReports } from "@/lib/reports/queries";
 import { buildCsv } from "@/lib/export/csv";
-import type { ReportStatus } from "@/types/database.types";
+import { VEHICLE_TYPE_LABELS } from "@/lib/utils";
+import type { ReportStatus, VehicleType } from "@/types/database.types";
 
 const STATUSES: ReportStatus[] = ["draft", "submitted", "approved", "rejected"];
 
@@ -47,11 +48,17 @@ export async function GET(request: Request) {
     5000
   );
 
+  const trailersByReport = await getTrailerPlatesByReport(
+    rows.map((r) => r.report.id)
+  );
+
   const csv = buildCsv(
     [
       "Data",
       "Autista",
       "Targa",
+      "Tipo mezzo",
+      "Semirimorchi",
       "Km partenza",
       "Km arrivo",
       "Km totali",
@@ -62,10 +69,14 @@ export async function GET(request: Request) {
       "Note autista",
       "Note ufficio",
     ],
-    rows.map(({ report, driver_name, plate }) => [
+    rows.map(({ report, driver_name, plate, vehicle_type }) => [
       report.report_date,
       driver_name,
       plate,
+      vehicle_type
+        ? VEHICLE_TYPE_LABELS[vehicle_type as VehicleType] ?? vehicle_type
+        : null,
+      trailersByReport.get(report.id)?.join(", ") ?? null,
       report.start_km,
       report.end_km,
       report.total_km,

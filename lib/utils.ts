@@ -49,3 +49,14 @@ export function formatNumber(value: number | null | undefined, suffix = "") {
   if (value === null || value === undefined) return "—";
   return `${value.toLocaleString("it-IT")}${suffix}`;
 }
+
+import type { VehicleType } from "@/types/database.types";
+
+export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
+  trattore: "Trattore",
+  semirimorchio: "Semirimorchio",
+  motrice: "Motrice",
+};
+
+/** Tipologie ammesse come mezzo principale di un autista. */
+export const MAIN_VEHICLE_TYPES: VehicleType[] = ["trattore", "motrice"];

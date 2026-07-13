@@ -10,6 +10,7 @@ import {
   formatDateTime,
   formatNumber,
   formatTime,
+  VEHICLE_TYPE_LABELS,
 } from "@/lib/utils";
 import type { ReportStatus } from "@/types/database.types";
 
@@ -34,8 +35,24 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
             </p>
             <p className="text-sm text-gray-600">
               {driver_name ?? "Autista"} ·{" "}
-              {vehicle ? vehicle.plate : "Mezzo non indicato"}
+              {vehicle
+                ? `${vehicle.plate} (${VEHICLE_TYPE_LABELS[vehicle.vehicle_type]})`
+                : "Mezzo non indicato"}
             </p>
+            {(() => {
+              const trailerPlates = Array.from(
+                new Set(
+                  routes
+                    .map((r) => r.trailer_plate)
+                    .filter((p): p is string => !!p)
+                )
+              );
+              return trailerPlates.length > 0 ? (
+                <p className="text-sm text-gray-600">
+                  Semirimorchi: {trailerPlates.join(", ")}
+                </p>
+              ) : null;
+            })()}
           </div>
           <StatusBadge status={report.status} />
         </div>
@@ -91,6 +108,11 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
                 <p className="font-medium">
                   {route.departure_place} → {route.arrival_place}
                 </p>
+                {route.trailer_plate && (
+                  <p className="text-gray-500">
+                    Semirimorchio: {route.trailer_plate}
+                  </p>
+                )}
                 {(route.customer || route.job_reference) && (
                   <p className="text-gray-500">
                     {[

@@ -33,14 +33,16 @@ on conflict (company_id, code) do nothing;
 -- -----------------------------------------------------------------------------
 -- Mezzi demo
 -- -----------------------------------------------------------------------------
-insert into public.vehicles (company_id, plate, model, current_km, active, notes)
-select '11111111-1111-1111-1111-111111111111', v.plate, v.model, v.current_km, true, v.notes
+insert into public.vehicles (company_id, plate, model, current_km, active, notes, vehicle_type)
+select '11111111-1111-1111-1111-111111111111', v.plate, v.model, v.current_km, true, v.notes, v.vehicle_type
 from (
   values
-    ('FA123BC', 'Iveco Stralis',    412500, 'Trattore stradale'),
-    ('FB456CD', 'Scania R450',      287300, 'Trattore stradale'),
-    ('FC789DE', 'Iveco Daily',       98200, 'Furgone consegne locali')
-) as v(plate, model, current_km, notes)
+    ('FA123BC', 'Iveco Stralis',         412500, 'Trattore stradale',        'trattore'),
+    ('FB456CD', 'Scania R450',           287300, 'Trattore stradale',        'trattore'),
+    ('FC789DE', 'Iveco Daily',            98200, 'Furgone consegne locali',  'motrice'),
+    ('XA111AA', 'Krone Profi Liner',       null, 'Semirimorchio centinato',  'semirimorchio'),
+    ('XB222BB', 'Schmitz Cargobull SCS',   null, 'Semirimorchio frigo',      'semirimorchio')
+) as v(plate, model, current_km, notes, vehicle_type)
 where not exists (
   select 1 from public.vehicles
   where company_id = '11111111-1111-1111-1111-111111111111' and plate = v.plate

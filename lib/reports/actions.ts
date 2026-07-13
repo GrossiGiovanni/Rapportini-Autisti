@@ -86,6 +86,23 @@ export async function saveReport(
   // La checklist è facoltativa: lo schema Zod garantisce comunque la nota
   // obbligatoria sulle voci compilate come Non OK.
 
+  // Il semirimorchio per tratta è ammesso solo se il mezzo è un trattore.
+  const { data: mainVehicle } = await supabase
+    .from("vehicles")
+    .select("id, vehicle_type")
+    .eq("id", data.vehicle_id)
+    .maybeSingle();
+  if (!mainVehicle) {
+    return { ok: false, error: "Mezzo non trovato" };
+  }
+  if (mainVehicle.vehicle_type === "semirimorchio") {
+    return {
+      ok: false,
+      error: "Il mezzo principale deve essere un trattore o una motrice",
+    };
+  }
+  const allowTrailers = mainVehicle.vehicle_type === "trattore";
+
   const reportFields = {
     company_id: profile.company_id,
     driver_id: user.id,
@@ -159,6 +176,7 @@ export async function saveReport(
         customer: route.customer,
         job_reference: route.job_reference,
         notes: route.notes,
+        trailer_id: allowTrailers ? route.trailer_id : null,
       }))
     );
     if (error) {

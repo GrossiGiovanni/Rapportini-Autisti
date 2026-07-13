@@ -7,6 +7,7 @@
 export type UserRole = "driver" | "office" | "admin";
 export type ReportStatus = "draft" | "submitted" | "approved" | "rejected";
 export type ChecklistStatus = "ok" | "not_ok" | "na";
+export type VehicleType = "trattore" | "semirimorchio" | "motrice";
 
 export type Json =
   | string
@@ -79,6 +80,7 @@ export type Database = {
           current_km: number | null;
           active: boolean;
           notes: string | null;
+          vehicle_type: VehicleType;
           created_at: string;
         };
         Insert: {
@@ -89,6 +91,7 @@ export type Database = {
           current_km?: number | null;
           active?: boolean;
           notes?: string | null;
+          vehicle_type?: VehicleType;
           created_at?: string;
         };
         Update: {
@@ -99,6 +102,7 @@ export type Database = {
           current_km?: number | null;
           active?: boolean;
           notes?: string | null;
+          vehicle_type?: VehicleType;
           created_at?: string;
         };
         Relationships: [];
@@ -226,6 +230,7 @@ export type Database = {
           customer: string | null;
           job_reference: string | null;
           notes: string | null;
+          trailer_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -238,6 +243,7 @@ export type Database = {
           customer?: string | null;
           job_reference?: string | null;
           notes?: string | null;
+          trailer_id?: string | null;
           created_at?: string;
         };
         Update: {
@@ -250,6 +256,7 @@ export type Database = {
           customer?: string | null;
           job_reference?: string | null;
           notes?: string | null;
+          trailer_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
