@@ -13,24 +13,13 @@ export default async function MyReportsPage() {
   const profile = await requireRole(["driver"]);
   const supabase = await createClient();
 
+  // La targa digitata dall'autista è salvata sul rapportino: basta una query.
   const { data: reports } = await supabase
     .from("daily_reports")
-    .select("id, report_date, status, total_km, vehicle_id")
+    .select("id, report_date, status, total_km, vehicle_plate")
     .eq("driver_id", profile.id)
     .order("report_date", { ascending: false })
     .order("created_at", { ascending: false });
-
-  const vehicleIds = Array.from(
-    new Set((reports ?? []).map((r) => r.vehicle_id).filter((v): v is string => !!v))
-  );
-  const vehicleMap = new Map<string, string>();
-  if (vehicleIds.length > 0) {
-    const { data: vehicles } = await supabase
-      .from("vehicles")
-      .select("id, plate")
-      .in("id", vehicleIds);
-    for (const v of vehicles ?? []) vehicleMap.set(v.id, v.plate);
-  }
 
   return (
     <div className="space-y-4">
@@ -58,10 +47,8 @@ export default async function MyReportsPage() {
                   <StatusBadge status={report.status} />
                 </div>
                 <p className="mt-1 text-sm text-gray-500">
-                  {report.vehicle_id
-                    ? vehicleMap.get(report.vehicle_id) ?? "—"
-                    : "—"}{" "}
-                  · {formatNumber(report.total_km, " km")}
+                  {report.vehicle_plate ?? "—"} ·{" "}
+                  {formatNumber(report.total_km, " km")}
                 </p>
               </Link>
             </li>
