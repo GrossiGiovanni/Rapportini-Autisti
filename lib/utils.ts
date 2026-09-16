@@ -1,3 +1,5 @@
+import type { VehicleType } from "@/types/database.types";
+
 /** Concatena classi CSS ignorando i valori falsy. */
 export function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -50,8 +52,6 @@ export function formatNumber(value: number | null | undefined, suffix = "") {
   return `${value.toLocaleString("it-IT")}${suffix}`;
 }
 
-import type { VehicleType } from "@/types/database.types";
-
 export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   trattore: "Trattore",
   semirimorchio: "Semirimorchio",
@@ -60,3 +60,21 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
 
 /** Tipologie ammesse come mezzo principale di un autista. */
 export const MAIN_VEHICLE_TYPES: VehicleType[] = ["trattore", "motrice"];
+
+/**
+ * Normalizza una targa digitata a mano: maiuscole, spazi ridondanti rimossi.
+ * Serve sia per salvare un dato pulito sia per riconoscere il mezzo in
+ * anagrafica anche se l'autista scrive "fa 123 bc".
+ */
+export function normalizePlate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value.trim().replace(/\s+/g, " ").toUpperCase();
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+/** Confronto tra targhe ignorando spazi, maiuscole e trattini. */
+export function platesMatch(a: string | null, b: string | null): boolean {
+  if (!a || !b) return false;
+  const strip = (v: string) => v.replace(/[\s-]/g, "").toUpperCase();
+  return strip(a) === strip(b);
+}

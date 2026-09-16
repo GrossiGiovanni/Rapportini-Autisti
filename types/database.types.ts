@@ -143,6 +143,7 @@ export type Database = {
           company_id: string | null;
           driver_id: string | null;
           vehicle_id: string | null;
+          vehicle_plate: string | null;
           report_date: string;
           morning_start: string | null;
           morning_end: string | null;
@@ -170,6 +171,7 @@ export type Database = {
           company_id?: string | null;
           driver_id?: string | null;
           vehicle_id?: string | null;
+          vehicle_plate?: string | null;
           report_date: string;
           morning_start?: string | null;
           morning_end?: string | null;
@@ -196,6 +198,7 @@ export type Database = {
           company_id?: string | null;
           driver_id?: string | null;
           vehicle_id?: string | null;
+          vehicle_plate?: string | null;
           report_date?: string;
           morning_start?: string | null;
           morning_end?: string | null;
@@ -231,6 +234,7 @@ export type Database = {
           job_reference: string | null;
           notes: string | null;
           trailer_id: string | null;
+          trailer_plate: string | null;
           created_at: string;
         };
         Insert: {
@@ -244,6 +248,7 @@ export type Database = {
           job_reference?: string | null;
           notes?: string | null;
           trailer_id?: string | null;
+          trailer_plate?: string | null;
           created_at?: string;
         };
         Update: {
@@ -257,6 +262,7 @@ export type Database = {
           job_reference?: string | null;
           notes?: string | null;
           trailer_id?: string | null;
+          trailer_plate?: string | null;
           created_at?: string;
         };
         Relationships: [];

@@ -6,17 +6,15 @@ import { saveReport } from "@/lib/reports/actions";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Stepper } from "@/components/ui/Stepper";
 import { CHECKLIST_STATUS_LABELS } from "@/components/ui/StatusBadge";
-import { cn, todayISO, VEHICLE_TYPE_LABELS } from "@/lib/utils";
+import { cn, todayISO } from "@/lib/utils";
 import type {
   ChecklistStatus,
   DailyReport,
   ReportChecklistItem,
   ReportRoute,
-  VehicleType,
 } from "@/types/database.types";
 
 const STEPS = [
@@ -33,7 +31,7 @@ interface RouteForm {
   customer: string;
   job_reference: string;
   notes: string;
-  trailer_id: string; // "" = nessun semirimorchio
+  trailer_plate: string; // testo libero, "" = nessun semirimorchio
 }
 
 interface ChecklistAnswer {
@@ -42,16 +40,11 @@ interface ChecklistAnswer {
 }
 
 interface WizardProps {
-  vehicles: Array<{
-    id: string;
-    plate: string;
-    model: string | null;
-    vehicle_type: VehicleType;
-  }>;
-  /** Semirimorchi attivi selezionabili per le tratte. */
-  trailers: Array<{ id: string; plate: string; model: string | null }>;
-  /** Mezzo principale assegnato all'autista (preselezionato). */
-  mainVehicleId?: string | null;
+  /**
+   * Targa del mezzo principale assegnato all'autista: precompila il campo,
+   * che resta comunque modificabile a mano.
+   */
+  mainVehiclePlate?: string | null;
   checklistItems: Array<{ id: string; label: string; sort_order: number }>;
   existing?: {
     report: DailyReport;
@@ -66,7 +59,7 @@ const emptyRoute: RouteForm = {
   customer: "",
   job_reference: "",
   notes: "",
-  trailer_id: "",
+  trailer_plate: "",
 };
 
 function toTimeInput(value: string | null): string {
@@ -74,9 +67,7 @@ function toTimeInput(value: string | null): string {
 }
 
 export function ReportWizard({
-  vehicles,
-  trailers,
-  mainVehicleId,
+  mainVehiclePlate,
   checklistItems,
   existing,
 }: WizardProps) {
@@ -91,11 +82,10 @@ export function ReportWizard({
   const [reportDate, setReportDate] = useState(
     report?.report_date ?? todayISO()
   );
-  // Preseleziona il mezzo principale assegnato (se attivo e selezionabile)
-  const [vehicleId, setVehicleId] = useState(() => {
-    const initial = report?.vehicle_id ?? mainVehicleId ?? "";
-    return vehicles.some((v) => v.id === initial) ? initial : "";
-  });
+  // Targa digitata a mano; precompilata con il mezzo principale assegnato
+  const [vehiclePlate, setVehiclePlate] = useState(
+    report?.vehicle_plate ?? mainVehiclePlate ?? ""
+  );
   const [startKm, setStartKm] = useState(
     report ? String(report.start_km) : ""
   );
@@ -129,7 +119,7 @@ export function ReportWizard({
         customer: r.customer ?? "",
         job_reference: r.job_reference ?? "",
         notes: r.notes ?? "",
-        trailer_id: r.trailer_id ?? "",
+        trailer_plate: r.trailer_plate ?? "",
       }));
     }
     return [{ ...emptyRoute }];
@@ -181,7 +171,7 @@ export function ReportWizard({
   function validateStep(index: number): string | null {
     if (index === 0) {
       if (!reportDate) return "La data è obbligatoria";
-      if (!vehicleId) return "Selezionare il mezzo";
+      if (!vehiclePlate.trim()) return "Indicare la targa del mezzo";
       if (startKm === "" || Number(startKm) < 0) {
         return "I km di partenza sono obbligatori";
       }
@@ -231,7 +221,7 @@ export function ReportWizard({
   function buildPayload() {
     return {
       report_date: reportDate,
-      vehicle_id: vehicleId || undefined,
+      vehicle_plate: vehiclePlate,
       start_km: startKm === "" ? undefined : startKm,
       end_km: endKm,
       morning_start: morningStart,
@@ -251,7 +241,7 @@ export function ReportWizard({
           customer: r.customer,
           job_reference: r.job_reference,
           notes: r.notes,
-          trailer_id: isTractor ? r.trailer_id : "",
+          trailer_plate: r.trailer_plate,
         })),
       checklist: Object.entries(checklist)
         .filter(([, answer]) => answer.status !== "")
@@ -314,11 +304,14 @@ export function ReportWizard({
     router.refresh();
   }
 
-  const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
-  // Il semirimorchio è selezionabile solo se il mezzo è un trattore
-  const isTractor = selectedVehicle?.vehicle_type === "trattore";
-  const trailerPlate = (id: string) =>
-    trailers.find((t) => t.id === id)?.plate ?? null;
+  // Semirimorchi distinti indicati nelle tratte (per il riepilogo)
+  const usedTrailers = Array.from(
+    new Set(
+      routes
+        .map((r) => r.trailer_plate.trim())
+        .filter((plate) => plate.length > 0)
+    )
+  );
 
   return (
     <div className="space-y-4">
@@ -343,24 +336,20 @@ export function ReportWizard({
               value={reportDate}
               onChange={(e) => setReportDate(e.target.value)}
             />
-            <Select
+            <Input
               label="Mezzo / targa"
               required
-              value={vehicleId}
-              onChange={(e) => setVehicleId(e.target.value)}
-            >
-              <option value="">Seleziona il mezzo…</option>
-              {vehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.plate}
-                  {v.model ? ` · ${v.model}` : ""} —{" "}
-                  {VEHICLE_TYPE_LABELS[v.vehicle_type]}
-                </option>
-              ))}
-            </Select>
-            {vehicleId && vehicleId === mainVehicleId && (
+              value={vehiclePlate}
+              onChange={(e) => setVehiclePlate(e.target.value.toUpperCase())}
+              placeholder="es. FA123BC"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            {mainVehiclePlate && (
               <p className="-mt-2 text-xs text-gray-500">
-                Mezzo principale assegnato, preselezionato automaticamente.
+                Mezzo abitualmente assegnato: {mainVehiclePlate}. Puoi
+                modificarlo liberamente.
               </p>
             )}
             <Input
@@ -483,23 +472,19 @@ export function ReportWizard({
                     updateRoute(index, { arrival_place: e.target.value })
                   }
                 />
-                {isTractor && (
-                  <Select
-                    label="Semirimorchio"
-                    value={route.trailer_id}
-                    onChange={(e) =>
-                      updateRoute(index, { trailer_id: e.target.value })
-                    }
-                  >
-                    <option value="">Nessun semirimorchio</option>
-                    {trailers.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.plate}
-                        {t.model ? ` · ${t.model}` : ""}
-                      </option>
-                    ))}
-                  </Select>
-                )}
+                <Input
+                  label="Semirimorchio (se agganciato)"
+                  value={route.trailer_plate}
+                  onChange={(e) =>
+                    updateRoute(index, {
+                      trailer_plate: e.target.value.toUpperCase(),
+                    })
+                  }
+                  placeholder="Targa semirimorchio"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
                 <Input
                   label="Cliente (opzionale)"
                   value={route.customer}
@@ -531,7 +516,7 @@ export function ReportWizard({
                     ...emptyRoute,
                     // Il semirimorchio della tratta precedente resta agganciato
                     // finché l'autista non lo cambia.
-                    trailer_id: prev[prev.length - 1]?.trailer_id ?? "",
+                    trailer_plate: prev[prev.length - 1]?.trailer_plate ?? "",
                   },
                 ])
               }
@@ -630,26 +615,11 @@ export function ReportWizard({
           <Card title="Riepilogo">
             <dl className="space-y-2 text-sm">
               <SummaryRow label="Data" value={reportDate} />
-              <SummaryRow
-                label="Mezzo"
-                value={
-                  selectedVehicle
-                    ? `${selectedVehicle.plate}${selectedVehicle.model ? ` · ${selectedVehicle.model}` : ""} (${VEHICLE_TYPE_LABELS[selectedVehicle.vehicle_type]})`
-                    : "—"
-                }
-              />
-              {isTractor && (
+              <SummaryRow label="Mezzo" value={vehiclePlate.trim() || "—"} />
+              {usedTrailers.length > 0 && (
                 <SummaryRow
                   label="Semirimorchi"
-                  value={
-                    Array.from(
-                      new Set(
-                        routes
-                          .map((r) => trailerPlate(r.trailer_id))
-                          .filter((p): p is string => !!p)
-                      )
-                    ).join(", ") || "—"
-                  }
+                  value={usedTrailers.join(", ")}
                 />
               )}
               <SummaryRow label="Km partenza" value={startKm || "—"} />
@@ -701,9 +671,9 @@ export function ReportWizard({
                   <span className="font-medium">
                     {route.departure_place || "?"} → {route.arrival_place || "?"}
                   </span>
-                  {isTractor && route.trailer_id && (
+                  {route.trailer_plate.trim() && (
                     <span className="block text-gray-500">
-                      Semirimorchio: {trailerPlate(route.trailer_id) ?? "—"}
+                      Semirimorchio: {route.trailer_plate.trim()}
                     </span>
                   )}
                   {route.customer && (

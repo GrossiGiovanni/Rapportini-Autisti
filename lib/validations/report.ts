@@ -23,11 +23,16 @@ export const routeSchema = z.object({
   customer: optionalText,
   job_reference: optionalText,
   notes: optionalText,
-  // Semirimorchio usato nella tratta (solo se il mezzo è un trattore)
-  trailer_id: z
-    .union([z.string().uuid(), z.literal(""), z.null()])
+  // Targa del semirimorchio agganciato nella tratta, digitata a mano.
+  // Facoltativa: resta vuota con una motrice o viaggiando senza rimorchio.
+  trailer_plate: z
+    .string()
+    .max(60, "Targa semirimorchio troppo lunga")
     .optional()
-    .transform((v) => (v ? v : null)),
+    .transform((v) => {
+      const trimmed = v?.trim();
+      return trimmed ? trimmed : null;
+    }),
 });
 
 export const checklistAnswerSchema = z
@@ -49,7 +54,12 @@ const reportBaseSchema = z.object({
   report_date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Data obbligatoria"),
-  vehicle_id: z.string().uuid("Mezzo obbligatorio"),
+  // Targa del mezzo digitata a mano dall'autista: obbligatoria anche in bozza
+  vehicle_plate: z
+    .string({ required_error: "Mezzo obbligatorio" })
+    .trim()
+    .min(1, "Mezzo obbligatorio")
+    .max(60, "Targa mezzo troppo lunga"),
   start_km: z.coerce
     .number({ invalid_type_error: "Km partenza obbligatori" })
     .int("I km devono essere un numero intero")

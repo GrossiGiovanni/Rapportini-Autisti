@@ -7,7 +7,12 @@ import {
   reportDraftSchema,
   reportSubmitSchema,
 } from "@/lib/validations/report";
-import type { Json } from "@/types/database.types";
+import {
+  MAIN_VEHICLE_TYPES,
+  normalizePlate,
+  platesMatch,
+} from "@/lib/utils";
+import type { Json, VehicleType } from "@/types/database.types";
 
 export type ActionResult =
   | { ok: true; reportId?: string }
@@ -86,27 +91,25 @@ export async function saveReport(
   // La checklist è facoltativa: lo schema Zod garantisce comunque la nota
   // obbligatoria sulle voci compilate come Non OK.
 
-  // Il semirimorchio per tratta è ammesso solo se il mezzo è un trattore.
-  const { data: mainVehicle } = await supabase
+  // Mezzo e semirimorchio sono testo libero. L'anagrafica serve solo a
+  // riconoscere la targa digitata e agganciare il rapportino al mezzo
+  // registrato (filtri e statistiche continuano a funzionare); se la targa
+  // non corrisponde a nulla, resta comunque salvata come testo.
+  const vehiclePlate = normalizePlate(data.vehicle_plate);
+  const { data: registry } = await supabase
     .from("vehicles")
-    .select("id, vehicle_type")
-    .eq("id", data.vehicle_id)
-    .maybeSingle();
-  if (!mainVehicle) {
-    return { ok: false, error: "Mezzo non trovato" };
-  }
-  if (mainVehicle.vehicle_type === "semirimorchio") {
-    return {
-      ok: false,
-      error: "Il mezzo principale deve essere un trattore o una motrice",
-    };
-  }
-  const allowTrailers = mainVehicle.vehicle_type === "trattore";
+    .select("id, plate, vehicle_type");
+
+  const matchVehicle = (plate: string | null, types: VehicleType[]) =>
+    (registry ?? []).find(
+      (v) => platesMatch(v.plate, plate) && types.includes(v.vehicle_type)
+    )?.id ?? null;
 
   const reportFields = {
     company_id: profile.company_id,
     driver_id: user.id,
-    vehicle_id: data.vehicle_id,
+    vehicle_plate: vehiclePlate,
+    vehicle_id: matchVehicle(vehiclePlate, MAIN_VEHICLE_TYPES),
     report_date: data.report_date,
     morning_start: data.morning_start,
     morning_end: data.morning_end,
@@ -167,17 +170,21 @@ export async function saveReport(
 
   if (data.routes.length > 0) {
     const { error } = await supabase.from("report_routes").insert(
-      data.routes.map((route, index) => ({
-        report_id: id,
-        company_id: profile.company_id,
-        route_order: index + 1,
-        departure_place: route.departure_place,
-        arrival_place: route.arrival_place,
-        customer: route.customer,
-        job_reference: route.job_reference,
-        notes: route.notes,
-        trailer_id: allowTrailers ? route.trailer_id : null,
-      }))
+      data.routes.map((route, index) => {
+        const trailerPlate = normalizePlate(route.trailer_plate);
+        return {
+          report_id: id,
+          company_id: profile.company_id,
+          route_order: index + 1,
+          departure_place: route.departure_place,
+          arrival_place: route.arrival_place,
+          customer: route.customer,
+          job_reference: route.job_reference,
+          notes: route.notes,
+          trailer_plate: trailerPlate,
+          trailer_id: matchVehicle(trailerPlate, ["semirimorchio"]),
+        };
+      })
     );
     if (error) {
       return { ok: false, error: `Errore salvataggio tratte: ${error.message}` };

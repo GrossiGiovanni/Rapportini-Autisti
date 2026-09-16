@@ -15,14 +15,11 @@ export default async function AdminExportPage() {
   await requireRole(["office", "admin"]);
   const supabase = await createClient();
 
-  const [driversRes, vehiclesRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, full_name")
-      .eq("role", "driver")
-      .order("full_name"),
-    supabase.from("vehicles").select("id, plate").order("plate"),
-  ]);
+  const driversRes = await supabase
+    .from("profiles")
+    .select("id, full_name")
+    .eq("role", "driver")
+    .order("full_name");
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
@@ -72,17 +69,12 @@ export default async function AdminExportPage() {
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-gray-700">Mezzo</span>
-            <select
+            <input
+              type="text"
               name="mezzo"
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-            >
-              <option value="">Tutti</option>
-              {(vehiclesRes.data ?? []).map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.plate}
-                </option>
-              ))}
-            </select>
+              placeholder="Targa o parte (vuoto = tutti)"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2"
+            />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-gray-700">Stato</span>

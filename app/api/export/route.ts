@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       from: searchParams.get("da") || undefined,
       to: searchParams.get("a") || undefined,
       driverId: searchParams.get("autista") || undefined,
-      vehicleId: searchParams.get("mezzo") || undefined,
+      vehiclePlate: searchParams.get("mezzo")?.trim() || undefined,
       status,
     },
     5000

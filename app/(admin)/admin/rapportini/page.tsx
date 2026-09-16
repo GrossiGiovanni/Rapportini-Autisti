@@ -36,23 +36,18 @@ export default async function AdminReportsPage({
     : undefined;
 
   const supabase = await createClient();
-  const [drivers, vehicles, rows] = await Promise.all([
+  const [drivers, rows] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name")
       .eq("role", "driver")
       .order("full_name")
       .then((res) => res.data ?? []),
-    supabase
-      .from("vehicles")
-      .select("id, plate")
-      .order("plate")
-      .then((res) => res.data ?? []),
     listReports({
       from: params.da || undefined,
       to: params.a || undefined,
       driverId: params.autista || undefined,
-      vehicleId: params.mezzo || undefined,
+      vehiclePlate: params.mezzo?.trim() || undefined,
       status,
     }),
   ]);
@@ -101,18 +96,13 @@ export default async function AdminReportsPage({
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-gray-700">Mezzo</span>
-            <select
+            <input
+              type="text"
               name="mezzo"
               defaultValue={params.mezzo ?? ""}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2"
-            >
-              <option value="">Tutti</option>
-              {vehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.plate}
-                </option>
-              ))}
-            </select>
+              placeholder="Targa o parte"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2"
+            />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block font-medium text-gray-700">Stato</span>

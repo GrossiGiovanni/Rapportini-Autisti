@@ -19,6 +19,16 @@ dell'ufficio, export CSV.
 | `office` | Vede tutti i rapportini dell'azienda; approva/respinge; note ufficio; export CSV |
 | `admin` | Come office + gestione utenti, autisti e mezzi (tipologie trattore/semirimorchio/motrice, assegnazione del mezzo principale agli autisti con storico) |
 
+### Anagrafica mezzi e targhe digitate
+
+L'autista **scrive a mano** targa del mezzo e del semirimorchio: non è
+vincolato all'anagrafica e può indicare qualsiasi mezzo, anche di passaggio.
+L'anagrafica resta utile per due cose: precompilare il campo con il mezzo
+assegnato e ricollegare automaticamente il rapportino al mezzo registrato
+quando la targa digitata coincide (confronto senza distinzione di maiuscole,
+spazi e trattini), così da alimentare filtri e statistiche. Se la targa non
+corrisponde a nulla, il rapportino conserva comunque il testo digitato.
+
 ## Flusso stati rapportino
 
 ```
@@ -83,6 +93,9 @@ Dalla dashboard Supabase → **SQL Editor**, esegui in ordine:
 3. `supabase/migrations/0003_vehicle_types.sql` — tipologie mezzo
    (trattore/semirimorchio/motrice), semirimorchio per tratta, trigger di
    integrità e RLS aggiornate
+4. `supabase/migrations/0004_perf_indexes.sql` — indici per la dashboard
+5. `supabase/migrations/0005_manual_vehicle_plates.sql` — targhe di mezzo e
+   semirimorchio digitate a mano dall'autista
 
 In alternativa con la CLI Supabase:
 
@@ -201,14 +214,15 @@ middleware.ts              # Refresh sessione + protezione route
 
 ## Wizard rapportino (mobile-first, 5 step)
 
-1. **Dati giornata** — data, mezzo (il mezzo principale assegnato
-   all'autista è preselezionato), km partenza, ora inizio mattino
+1. **Dati giornata** — data, **targa del mezzo digitata a mano** (precompilata
+   con il mezzo assegnato all'autista, sempre modificabile), km partenza,
+   ora inizio mattino
 2. **Checklist pre-start** — facoltativa e saltabile; OK / Non OK / N.A.
    per voce, nota obbligatoria se "Non OK"
 3. **Tratte** — N tratte (partenza, arrivo, cliente/commessa e note
-   opzionali); se il mezzo è un **trattore**, ogni tratta può indicare il
-   semirimorchio agganciato (può cambiare tra una tratta e l'altra); con una
-   **motrice** il campo non compare
+   opzionali); ogni tratta ha un campo libero per la **targa del
+   semirimorchio** agganciato, che può cambiare da una tratta all'altra e
+   resta vuoto se si viaggia senza rimorchio
 4. **Chiusura giornata** — km arrivo, orari, ore normali/straordinarie,
    trasferta, note
 5. **Riepilogo e invio** — conferma dati e invio (oppure salvataggio bozza in

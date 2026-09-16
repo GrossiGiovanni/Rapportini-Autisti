@@ -17,10 +17,13 @@ export interface HistoryDetailItem extends ReportStatusHistory {
   actor_name: string | null;
 }
 
-export type RouteDetail = ReportRoute & { trailer_plate: string | null };
+export type RouteDetail = ReportRoute;
 
 export interface ReportDetail {
   report: DailyReport;
+  /** Targa digitata dall'autista (fallback: anagrafica, per i dati storici). */
+  vehicle_plate: string | null;
+  /** Mezzo in anagrafica, se la targa digitata corrisponde a uno registrato. */
   vehicle: Pick<Vehicle, "id" | "plate" | "model" | "vehicle_type"> | null;
   driver_name: string | null;
   approver_name: string | null;
@@ -103,11 +106,13 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
   const nameMap = new Map<string, string>();
   for (const p of profilesRes.data ?? []) nameMap.set(p.id, p.full_name);
 
+  // La targa digitata è la fonte di verità; l'anagrafica fa da fallback
+  // per i rapportini creati prima dell'inserimento manuale.
   const routes: RouteDetail[] = (routesRes.data ?? []).map((r) => ({
     ...r,
-    trailer_plate: r.trailer_id
-      ? vehiclesById.get(r.trailer_id)?.plate ?? null
-      : null,
+    trailer_plate:
+      r.trailer_plate ??
+      (r.trailer_id ? vehiclesById.get(r.trailer_id)?.plate ?? null : null),
   }));
 
   const templateMap = new Map(
@@ -132,11 +137,14 @@ export async function getReportDetail(id: string): Promise<ReportDetail | null> 
     actor_name: h.actor_id ? nameMap.get(h.actor_id) ?? null : null,
   }));
 
+  const linkedVehicle = report.vehicle_id
+    ? vehiclesById.get(report.vehicle_id) ?? null
+    : null;
+
   return {
     report,
-    vehicle: report.vehicle_id
-      ? vehiclesById.get(report.vehicle_id) ?? null
-      : null,
+    vehicle_plate: report.vehicle_plate ?? linkedVehicle?.plate ?? null,
+    vehicle: linkedVehicle,
     driver_name: report.driver_id
       ? nameMap.get(report.driver_id) ?? null
       : null,
@@ -153,7 +161,8 @@ export interface ReportListFilters {
   from?: string;
   to?: string;
   driverId?: string;
-  vehicleId?: string;
+  /** Targa del mezzo (testo digitato dall'autista o targa in anagrafica). */
+  vehiclePlate?: string;
   status?: ReportStatus;
 }
 
@@ -184,7 +193,11 @@ export async function listReports(
   if (filters.from) query = query.gte("report_date", filters.from);
   if (filters.to) query = query.lte("report_date", filters.to);
   if (filters.driverId) query = query.eq("driver_id", filters.driverId);
-  if (filters.vehicleId) query = query.eq("vehicle_id", filters.vehicleId);
+  if (filters.vehiclePlate) {
+    // Ricerca parziale e insensibile alle maiuscole sulla targa digitata
+    const escaped = filters.vehiclePlate.replace(/[%_\\]/g, "\\$&");
+    query = query.ilike("vehicle_plate", `%${escaped}%`);
+  }
   if (filters.status) query = query.eq("status", filters.status);
 
   const { data: reports } = await query;
@@ -229,7 +242,7 @@ export async function listReports(
       driver_name: report.driver_id
         ? driverMap.get(report.driver_id) ?? null
         : null,
-      plate: vehicle?.plate ?? null,
+      plate: report.vehicle_plate ?? vehicle?.plate ?? null,
       vehicle_type: vehicle?.vehicle_type ?? null,
     };
   });
@@ -247,40 +260,27 @@ export async function getTrailerPlatesByReport(
 
   const supabase = await createClient();
 
-  const routes: Array<{ report_id: string | null; trailer_id: string | null; route_order: number }> =
-    [];
+  const routes: Array<{
+    report_id: string | null;
+    trailer_plate: string | null;
+    route_order: number;
+  }> = [];
   // in() a blocchi per evitare URL troppo lunghe
   for (let i = 0; i < reportIds.length; i += 200) {
     const chunk = reportIds.slice(i, i + 200);
     const { data } = await supabase
       .from("report_routes")
-      .select("report_id, trailer_id, route_order")
+      .select("report_id, trailer_plate, route_order")
       .in("report_id", chunk)
-      .not("trailer_id", "is", null)
+      .not("trailer_plate", "is", null)
       .order("route_order");
     routes.push(...(data ?? []));
   }
-  if (routes.length === 0) return result;
-
-  const trailerIds = Array.from(
-    new Set(routes.map((r) => r.trailer_id).filter((v): v is string => !!v))
-  );
-  const plateMap = new Map<string, string>();
-  for (let i = 0; i < trailerIds.length; i += 200) {
-    const chunk = trailerIds.slice(i, i + 200);
-    const { data } = await supabase
-      .from("vehicles")
-      .select("id, plate")
-      .in("id", chunk);
-    for (const v of data ?? []) plateMap.set(v.id, v.plate);
-  }
 
   for (const route of routes) {
-    if (!route.report_id || !route.trailer_id) continue;
-    const plate = plateMap.get(route.trailer_id);
-    if (!plate) continue;
+    if (!route.report_id || !route.trailer_plate) continue;
     const list = result.get(route.report_id) ?? [];
-    if (!list.includes(plate)) list.push(plate);
+    if (!list.includes(route.trailer_plate)) list.push(route.trailer_plate);
     result.set(route.report_id, list);
   }
   return result;

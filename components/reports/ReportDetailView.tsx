@@ -22,8 +22,16 @@ interface ReportDetailViewProps {
 
 /** Vista di dettaglio completa di un rapportino, in sola lettura. */
 export function ReportDetailView({ detail, officeView = false }: ReportDetailViewProps) {
-  const { report, vehicle, driver_name, approver_name, routes, checklist, history } =
-    detail;
+  const {
+    report,
+    vehicle_plate,
+    vehicle,
+    driver_name,
+    approver_name,
+    routes,
+    checklist,
+    history,
+  } = detail;
 
   return (
     <div className="space-y-4">
@@ -35,9 +43,10 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
             </p>
             <p className="text-sm text-gray-600">
               {driver_name ?? "Autista"} ·{" "}
-              {vehicle
-                ? `${vehicle.plate} (${VEHICLE_TYPE_LABELS[vehicle.vehicle_type]})`
-                : "Mezzo non indicato"}
+              {vehicle_plate ?? "Mezzo non indicato"}
+              {/* La tipologia è nota solo se la targa corrisponde a un
+                  mezzo in anagrafica */}
+              {vehicle && ` (${VEHICLE_TYPE_LABELS[vehicle.vehicle_type]})`}
             </p>
             {(() => {
               const trailerPlates = Array.from(
