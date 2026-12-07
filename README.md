@@ -34,9 +34,13 @@ corrisponde a nulla, il rapportino conserva comunque il testo digitato.
 Nessuna delle tre viene digitata: sono tutte ricavate dagli orari di inizio e
 fine lavoro da `lib/reports/hours.ts`, unico punto in cui il calcolo esiste.
 
-- **Ore lavorate** = fascia mattino + fascia pomeriggio, **pausa pranzo
-  esclusa** (non è tempo lavorato). Se un orario di fine precede quello di
-  inizio si assume un turno oltre la mezzanotte.
+- **Ore lavorate** = dal primo orario indicato all'ultimo, **meno la pausa**
+  quando l'autista l'ha dichiarata (non è tempo lavorato). I due orari
+  centrali — fine mattino e inizio pomeriggio — delimitano la pausa: se sono
+  vuoti la giornata è continuativa e viene contata per intero, perché molti
+  autisti segnano solo inizio e fine giornata. Con tutti e quattro gli orari
+  il conto equivale alla somma delle due fasce. Se un orario di fine precede
+  quello di inizio si assume un turno oltre la mezzanotte.
 - **Ore ordinarie** = fino alla soglia di **10,5 ore** lavorate
   (`ORDINARY_HOURS_LIMIT`).
 - **Ore straordinarie** = quanto eccede la soglia.
@@ -50,7 +54,9 @@ salvati e non può andare fuori sincrono se un orario viene corretto.
 Le colonne `normal_hours` e `overtime_hours` restano sul database — scritte
 dal **server** a ogni salvataggio (`lib/reports/actions.ts`), non più inviate
 dal client — per restare interrogabili via SQL. Per riallineare i rapportini
-inseriti prima della regola: `supabase/migrations/0006_hours_from_times.sql`.
+inseriti prima della regola: `supabase/migrations/0006_hours_from_times.sql`
+e poi `0007_hours_continuous_day.sql` (quest'ultima contiene la regola
+definitiva: eseguire solo la 0007 è sufficiente).
 
 ## Flusso stati rapportino
 

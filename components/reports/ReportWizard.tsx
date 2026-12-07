@@ -545,19 +545,29 @@ export function ReportWizard({
               value={endKm}
               onChange={(e) => setEndKm(e.target.value)}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Fine mattino"
-                type="time"
-                value={morningEnd}
-                onChange={(e) => setMorningEnd(e.target.value)}
-              />
-              <Input
-                label="Inizio pomeriggio"
-                type="time"
-                value={afternoonStart}
-                onChange={(e) => setAfternoonStart(e.target.value)}
-              />
+            {/* I due orari centrali delimitano la pausa: lasciarli vuoti
+                significa giornata continuativa, contata per intero */}
+            <div>
+              <p className="mb-1 text-sm font-medium text-gray-700">
+                Pausa{" "}
+                <span className="font-normal text-gray-500">
+                  — lascia vuoto se non l&apos;hai fatta
+                </span>
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="Fine mattino"
+                  type="time"
+                  value={morningEnd}
+                  onChange={(e) => setMorningEnd(e.target.value)}
+                />
+                <Input
+                  label="Inizio pomeriggio"
+                  type="time"
+                  value={afternoonStart}
+                  onChange={(e) => setAfternoonStart(e.target.value)}
+                />
+              </div>
             </div>
             <Input
               label="Fine pomeriggio"
@@ -588,7 +598,8 @@ export function ReportWizard({
                 </span>
               </div>
               <p className="mt-2 text-xs text-brand-700">
-                Calcolate dagli orari, pausa pranzo esclusa.
+                Calcolate dagli orari: dall&apos;inizio alla fine della
+                giornata, meno la pausa indicata.
               </p>
             </div>
             <label className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">

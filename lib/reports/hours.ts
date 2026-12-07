@@ -6,8 +6,9 @@
  * dato è uno solo (gli orari) e lo stesso calcolo vale nel wizard mentre
  * l'autista digita, nel dettaglio, negli elenchi e nell'export.
  *
- * La pausa tra mattino e pomeriggio non è tempo lavorato: le due fasce
- * vengono sommate separatamente.
+ * La pausa tra mattino e pomeriggio non è tempo lavorato e viene scalata,
+ * ma solo quando l'autista l'ha indicata: se segna soltanto inizio e fine
+ * della giornata, la giornata è continuativa e si conta per intero.
  */
 
 export interface WorkTimes {
@@ -31,41 +32,67 @@ function toMinutes(value: string | null | undefined): number | null {
 }
 
 /**
- * Minuti lavorati in una fascia. Se l'orario di fine precede quello di
- * inizio si assume un turno che supera la mezzanotte (guida notturna).
+ * Differenza in minuti tra due orari. Se il secondo precede il primo si
+ * assume che si superi la mezzanotte (guida notturna).
  */
-function rangeMinutes(
-  start: string | null | undefined,
-  end: string | null | undefined
-): number {
-  const from = toMinutes(start);
-  const to = toMinutes(end);
-  if (from === null || to === null) return 0;
+function diffMinutes(from: number, to: number): number {
   const diff = to - from;
   return diff >= 0 ? diff : diff + MINUTES_IN_DAY;
 }
 
-/** Fascia utilizzabile solo se ha entrambi gli orari. */
-function hasRange(
-  start: string | null | undefined,
-  end: string | null | undefined
-): boolean {
-  return toMinutes(start) !== null && toMinutes(end) !== null;
+/**
+ * Minuti di pausa, cioè il buco tra fine mattino e inizio pomeriggio.
+ * Si scala solo se la giornata è compilata per intero: con i due orari
+ * centrali vuoti non c'è nessuna pausa dichiarata da togliere.
+ */
+function breakMinutes(times: Partial<WorkTimes>): number {
+  const dayStart = toMinutes(times.morning_start);
+  const breakStart = toMinutes(times.morning_end);
+  const breakEnd = toMinutes(times.afternoon_start);
+  const dayEnd = toMinutes(times.afternoon_end);
+
+  if (
+    dayStart === null ||
+    breakStart === null ||
+    breakEnd === null ||
+    dayEnd === null
+  ) {
+    return 0;
+  }
+
+  return diffMinutes(breakStart, breakEnd);
 }
 
 /**
- * Minuti lavorati nella giornata, oppure null se non c'è nessuna fascia
- * completa (così l'interfaccia mostra "—" invece di uno zero fuorviante).
+ * Minuti lavorati nella giornata: dal primo orario indicato all'ultimo,
+ * meno la pausa quando è dichiarata.
+ *
+ * Gli autisti spesso segnano solo inizio e fine della giornata, lasciando
+ * vuoti i due orari della pausa: in quel caso la giornata è continuativa e
+ * va contata tutta, non scartata. Con tutti e quattro gli orari il conto
+ * coincide con la somma delle due fasce.
+ *
+ * null se manca un estremo della giornata (l'interfaccia mostra "—"),
+ * perché senza inizio o senza fine non c'è niente da contare.
  */
 export function workedMinutes(times: Partial<WorkTimes>): number | null {
-  const morning = hasRange(times.morning_start, times.morning_end);
-  const afternoon = hasRange(times.afternoon_start, times.afternoon_end);
-  if (!morning && !afternoon) return null;
+  // Inizio: il mattino se c'è, altrimenti il pomeriggio (turno iniziato dopo
+  // pranzo). Fine: il pomeriggio se c'è, altrimenti il mattino (giornata
+  // chiusa prima di pranzo).
+  const dayStart = toMinutes(times.morning_start);
+  const dayEnd = toMinutes(times.afternoon_end);
+  const start = dayStart ?? toMinutes(times.afternoon_start);
+  const end = dayEnd ?? toMinutes(times.morning_end);
+  if (start === null || end === null) return null;
 
-  return (
-    rangeMinutes(times.morning_start, times.morning_end) +
-    rangeMinutes(times.afternoon_start, times.afternoon_end)
-  );
+  // Compilati solo i due orari centrali (fine mattino e inizio pomeriggio):
+  // sono gli estremi della pausa, non della giornata, quindi non c'è niente
+  // da contare.
+  if (dayStart === null && dayEnd === null) return null;
+
+  // Orari incoerenti (pausa più lunga della giornata) non possono produrre
+  // un totale negativo.
+  return Math.max(0, diffMinutes(start, end) - breakMinutes(times));
 }
 
 /** Minuti → ore decimali arrotondate a due cifre (es. 630 → 10.5). */
