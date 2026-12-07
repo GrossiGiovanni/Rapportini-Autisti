@@ -4,6 +4,7 @@ import {
   REPORT_STATUS_LABELS,
   StatusBadge,
 } from "@/components/ui/StatusBadge";
+import { formatWorkedHours } from "@/lib/reports/hours";
 import type { ReportDetail } from "@/lib/reports/queries";
 import {
   formatDate,
@@ -85,6 +86,8 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
             label="Pomeriggio"
             value={`${formatTime(report.afternoon_start)} / ${formatTime(report.afternoon_end)}`}
           />
+          {/* Calcolate dagli orari, non inserite dall'autista */}
+          <DetailRow label="Ore lavorate" value={formatWorkedHours(report)} />
           <DetailRow
             label="Ore normali"
             value={formatNumber(report.normal_hours)}

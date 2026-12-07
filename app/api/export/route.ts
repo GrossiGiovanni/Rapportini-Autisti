@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { getTrailerPlatesByReport, listReports } from "@/lib/reports/queries";
-import { buildCsv } from "@/lib/export/csv";
+import { buildCsv, csvDecimal } from "@/lib/export/csv";
+import { workedHours } from "@/lib/reports/hours";
 import { VEHICLE_TYPE_LABELS } from "@/lib/utils";
 import type { ReportStatus, VehicleType } from "@/types/database.types";
 
@@ -62,6 +63,11 @@ export async function GET(request: Request) {
       "Km partenza",
       "Km arrivo",
       "Km totali",
+      "Mattino dalle",
+      "Mattino alle",
+      "Pomeriggio dalle",
+      "Pomeriggio alle",
+      "Ore totali",
       "Ore normali",
       "Ore straordinarie",
       "Trasferta",
@@ -80,8 +86,15 @@ export async function GET(request: Request) {
       report.start_km,
       report.end_km,
       report.total_km,
-      report.normal_hours,
-      report.overtime_hours,
+      // Postgres restituisce "08:00:00": in CSV basta HH:MM.
+      report.morning_start?.slice(0, 5) ?? null,
+      report.morning_end?.slice(0, 5) ?? null,
+      report.afternoon_start?.slice(0, 5) ?? null,
+      report.afternoon_end?.slice(0, 5) ?? null,
+      // Ore totali ricavate dagli orari: nessun inserimento manuale.
+      csvDecimal(workedHours(report)),
+      csvDecimal(report.normal_hours),
+      csvDecimal(report.overtime_hours),
       report.transfer_flag
         ? `Sì${report.transfer_location ? ` - ${report.transfer_location}` : ""}`
         : "No",

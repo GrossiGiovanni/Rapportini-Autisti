@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Stepper } from "@/components/ui/Stepper";
 import { CHECKLIST_STATUS_LABELS } from "@/components/ui/StatusBadge";
+import { formatWorkedHours } from "@/lib/reports/hours";
 import { cn, todayISO } from "@/lib/utils";
 import type {
   ChecklistStatus,
@@ -313,6 +314,14 @@ export function ReportWizard({
     )
   );
 
+  // Ore lavorate ricavate dagli orari: aggiornate mentre l'autista digita
+  const workedLabel = formatWorkedHours({
+    morning_start: morningStart,
+    morning_end: morningEnd,
+    afternoon_start: afternoonStart,
+    afternoon_end: afternoonEnd,
+  });
+
   return (
     <div className="space-y-4">
       <Stepper steps={STEPS} current={step} />
@@ -559,6 +568,14 @@ export function ReportWizard({
               value={afternoonEnd}
               onChange={(e) => setAfternoonEnd(e.target.value)}
             />
+            <div className="flex items-center justify-between rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
+              <span className="text-sm font-medium text-brand-800">
+                Ore lavorate
+              </span>
+              <span className="text-base font-semibold text-brand-800">
+                {workedLabel}
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 label="Ore normali"
@@ -648,6 +665,7 @@ export function ReportWizard({
                     : "—"
                 }
               />
+              <SummaryRow label="Ore lavorate" value={workedLabel} />
               <SummaryRow label="Ore normali" value={normalHours || "—"} />
               <SummaryRow
                 label="Ore straordinarie"

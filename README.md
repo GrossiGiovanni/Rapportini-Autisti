@@ -29,6 +29,18 @@ quando la targa digitata coincide (confronto senza distinzione di maiuscole,
 spazi e trattini), così da alimentare filtri e statistiche. Se la targa non
 corrisponde a nulla, il rapportino conserva comunque il testo digitato.
 
+### Ore lavorate calcolate
+
+Le **ore lavorate** non vengono digitate: sono ricavate dagli orari di inizio
+e fine lavoro (mattino + pomeriggio, pausa pranzo esclusa) da
+`lib/reports/hours.ts`, lo stesso calcolo usato nel wizard mentre l'autista
+compila, nel dettaglio, nell'elenco ufficio e nell'export CSV (colonna
+*Ore totali*). Se un orario di fine precede quello di inizio si assume un
+turno oltre la mezzanotte. Non esiste una colonna sul database: gli orari sono
+l'unico dato di partenza, quindi il totale resta coerente anche sui rapportini
+già salvati. `normal_hours` e `overtime_hours` restano invece campi manuali
+(ripartizione ordinario/straordinario decisa da autista e ufficio).
+
 ## Flusso stati rapportino
 
 ```

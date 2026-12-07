@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
 import { listReports } from "@/lib/reports/queries";
+import { formatWorkedHours } from "@/lib/reports/hours";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { StatusBadge, REPORT_STATUS_LABELS } from "@/components/ui/StatusBadge";
@@ -157,6 +158,12 @@ export default async function AdminReportsPage({
           {
             header: "Km totali",
             cell: (row) => formatNumber(row.report.total_km),
+            className: "text-right",
+          },
+          {
+            // Ore calcolate dagli orari di inizio/fine lavoro
+            header: "Ore tot.",
+            cell: (row) => formatWorkedHours(row.report),
             className: "text-right",
           },
           {

@@ -12,6 +12,15 @@ function escapeCell(value: string | number | null | undefined): string {
   return str;
 }
 
+/**
+ * Numero decimale per Excel italiano: separatore virgola.
+ * Con il punto, Excel-IT interpreterebbe "7.5" come testo.
+ */
+export function csvDecimal(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(".", ",");
+}
+
 export function buildCsv(
   headers: string[],
   rows: Array<Array<string | number | null | undefined>>
