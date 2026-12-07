@@ -7,6 +7,7 @@ import {
   reportDraftSchema,
   reportSubmitSchema,
 } from "@/lib/validations/report";
+import { normalHours, overtimeHours } from "@/lib/reports/hours";
 import {
   MAIN_VEHICLE_TYPES,
   normalizePlate,
@@ -117,8 +118,10 @@ export async function saveReport(
     afternoon_end: data.afternoon_end,
     start_km: data.start_km,
     end_km: data.end_km,
-    normal_hours: data.normal_hours,
-    overtime_hours: data.overtime_hours,
+    // Ricavate dagli orari: fino a ORDINARY_HOURS_LIMIT ordinarie, il resto
+    // straordinario. Salvate anche a DB per le interrogazioni dirette (paghe).
+    normal_hours: normalHours(data),
+    overtime_hours: overtimeHours(data),
     transfer_flag: data.transfer_flag,
     transfer_location: data.transfer_flag ? data.transfer_location : null,
     driver_notes: data.driver_notes,

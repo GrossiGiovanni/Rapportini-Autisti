@@ -72,14 +72,9 @@ const reportBaseSchema = z.object({
   morning_end: optionalTime,
   afternoon_start: optionalTime,
   afternoon_end: optionalTime,
-  normal_hours: z
-    .union([z.coerce.number().min(0).max(24), z.literal(""), z.null()])
-    .optional()
-    .transform((v) => (v === "" || v === undefined || v === null ? null : v)),
-  overtime_hours: z
-    .union([z.coerce.number().min(0).max(24), z.literal(""), z.null()])
-    .optional()
-    .transform((v) => (v === "" || v === undefined || v === null ? null : v)),
+  // Ore ordinarie e straordinarie non sono più inviate dal client: il server
+  // le ricava dagli orari (vedi lib/reports/hours.ts), così il conteggio non
+  // è manipolabile dal browser e resta uno solo per tutti.
   transfer_flag: z.boolean().default(false),
   transfer_location: optionalText,
   driver_notes: optionalText,

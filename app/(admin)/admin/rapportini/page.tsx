@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/auth/profile";
 import { createClient } from "@/lib/supabase/server";
 import { listReports } from "@/lib/reports/queries";
-import { formatWorkedHours } from "@/lib/reports/hours";
+import { formatHours, hoursSplit } from "@/lib/reports/hours";
 import { Card } from "@/components/ui/Card";
 import { DataTable } from "@/components/ui/DataTable";
 import { StatusBadge, REPORT_STATUS_LABELS } from "@/components/ui/StatusBadge";
@@ -163,17 +163,17 @@ export default async function AdminReportsPage({
           {
             // Ore calcolate dagli orari di inizio/fine lavoro
             header: "Ore tot.",
-            cell: (row) => formatWorkedHours(row.report),
+            cell: (row) => formatHours(hoursSplit(row.report)?.worked),
             className: "text-right",
           },
           {
-            header: "Ore norm.",
-            cell: (row) => formatNumber(row.report.normal_hours),
+            header: "Ore ord.",
+            cell: (row) => formatHours(hoursSplit(row.report)?.normal),
             className: "text-right",
           },
           {
             header: "Ore straord.",
-            cell: (row) => formatNumber(row.report.overtime_hours),
+            cell: (row) => formatHours(hoursSplit(row.report)?.overtime),
             className: "text-right",
           },
           {

@@ -68,18 +68,73 @@ export function workedMinutes(times: Partial<WorkTimes>): number | null {
   );
 }
 
+/** Minuti → ore decimali arrotondate a due cifre (es. 630 → 10.5). */
+function toHours(minutes: number): number {
+  return Math.round((minutes / 60) * 100) / 100;
+}
+
 /** Ore lavorate in decimale (es. 7.5), arrotondate a due decimali. */
 export function workedHours(times: Partial<WorkTimes>): number | null {
   const minutes = workedMinutes(times);
   if (minutes === null) return null;
-  return Math.round((minutes / 60) * 100) / 100;
+  return toHours(minutes);
+}
+
+/**
+ * Soglia oltre la quale le ore diventano straordinario. Si applica alle ore
+ * effettivamente lavorate, quindi con la pausa pranzo già scalata.
+ */
+export const ORDINARY_HOURS_LIMIT = 10.5;
+
+const ORDINARY_MINUTES_LIMIT = ORDINARY_HOURS_LIMIT * 60;
+
+export interface HoursSplit {
+  /** Ore lavorate totali. */
+  worked: number;
+  /** Ore ordinarie: fino alla soglia. */
+  normal: number;
+  /** Ore straordinarie: quanto eccede la soglia. */
+  overtime: number;
+}
+
+/**
+ * Ripartizione ordinario/straordinario delle ore lavorate.
+ * null se non c'è nessuna fascia completa da cui calcolare.
+ */
+export function hoursSplit(times: Partial<WorkTimes>): HoursSplit | null {
+  const minutes = workedMinutes(times);
+  if (minutes === null) return null;
+
+  const normal = Math.min(minutes, ORDINARY_MINUTES_LIMIT);
+  const overtime = Math.max(0, minutes - ORDINARY_MINUTES_LIMIT);
+
+  return {
+    worked: toHours(minutes),
+    normal: toHours(normal),
+    overtime: toHours(overtime),
+  };
+}
+
+/** Ore ordinarie in decimale, o null se non calcolabili. */
+export function normalHours(times: Partial<WorkTimes>): number | null {
+  return hoursSplit(times)?.normal ?? null;
+}
+
+/** Ore straordinarie in decimale, o null se non calcolabili. */
+export function overtimeHours(times: Partial<WorkTimes>): number | null {
+  return hoursSplit(times)?.overtime ?? null;
+}
+
+/** Ore decimali in formato leggibile: "7h 30m", "8h", "—". */
+export function formatHours(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  const minutes = Math.round(value * 60);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours}h` : `${hours}h ${String(rest).padStart(2, "0")}m`;
 }
 
 /** Ore lavorate in formato leggibile: "7h 30m", "8h", "—". */
 export function formatWorkedHours(times: Partial<WorkTimes>): string {
-  const minutes = workedMinutes(times);
-  if (minutes === null) return "—";
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours}h` : `${hours}h ${String(rest).padStart(2, "0")}m`;
+  return formatHours(workedHours(times));
 }

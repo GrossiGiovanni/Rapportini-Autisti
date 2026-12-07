@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { getTrailerPlatesByReport, listReports } from "@/lib/reports/queries";
 import { buildCsv, csvDecimal } from "@/lib/export/csv";
-import { workedHours } from "@/lib/reports/hours";
+import { hoursSplit } from "@/lib/reports/hours";
 import { VEHICLE_TYPE_LABELS } from "@/lib/utils";
 import type { ReportStatus, VehicleType } from "@/types/database.types";
 
@@ -68,40 +68,46 @@ export async function GET(request: Request) {
       "Pomeriggio dalle",
       "Pomeriggio alle",
       "Ore totali",
-      "Ore normali",
+      "Ore ordinarie",
       "Ore straordinarie",
       "Trasferta",
       "Stato",
       "Note autista",
       "Note ufficio",
     ],
-    rows.map(({ report, driver_name, plate, vehicle_type }) => [
-      report.report_date,
-      driver_name,
-      plate,
-      vehicle_type
-        ? VEHICLE_TYPE_LABELS[vehicle_type as VehicleType] ?? vehicle_type
-        : null,
-      trailersByReport.get(report.id)?.join(", ") ?? null,
-      report.start_km,
-      report.end_km,
-      report.total_km,
-      // Postgres restituisce "08:00:00": in CSV basta HH:MM.
-      report.morning_start?.slice(0, 5) ?? null,
-      report.morning_end?.slice(0, 5) ?? null,
-      report.afternoon_start?.slice(0, 5) ?? null,
-      report.afternoon_end?.slice(0, 5) ?? null,
-      // Ore totali ricavate dagli orari: nessun inserimento manuale.
-      csvDecimal(workedHours(report)),
-      csvDecimal(report.normal_hours),
-      csvDecimal(report.overtime_hours),
-      report.transfer_flag
-        ? `Sì${report.transfer_location ? ` - ${report.transfer_location}` : ""}`
-        : "No",
-      STATUS_LABELS[report.status],
-      report.driver_notes,
-      report.office_notes,
-    ])
+    rows.map(({ report, driver_name, plate, vehicle_type }) => {
+      // Ore ricavate dagli orari: nessun inserimento manuale. Calcolate qui
+      // e non lette dalle colonne, così valgono anche sui rapportini salvati
+      // prima della regola ordinario/straordinario.
+      const hours = hoursSplit(report);
+
+      return [
+        report.report_date,
+        driver_name,
+        plate,
+        vehicle_type
+          ? VEHICLE_TYPE_LABELS[vehicle_type as VehicleType] ?? vehicle_type
+          : null,
+        trailersByReport.get(report.id)?.join(", ") ?? null,
+        report.start_km,
+        report.end_km,
+        report.total_km,
+        // Postgres restituisce "08:00:00": in CSV basta HH:MM.
+        report.morning_start?.slice(0, 5) ?? null,
+        report.morning_end?.slice(0, 5) ?? null,
+        report.afternoon_start?.slice(0, 5) ?? null,
+        report.afternoon_end?.slice(0, 5) ?? null,
+        csvDecimal(hours?.worked),
+        csvDecimal(hours?.normal),
+        csvDecimal(hours?.overtime),
+        report.transfer_flag
+          ? `Sì${report.transfer_location ? ` - ${report.transfer_location}` : ""}`
+          : "No",
+        STATUS_LABELS[report.status],
+        report.driver_notes,
+        report.office_notes,
+      ];
+    })
   );
 
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");

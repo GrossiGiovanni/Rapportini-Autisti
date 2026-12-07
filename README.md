@@ -29,17 +29,28 @@ quando la targa digitata coincide (confronto senza distinzione di maiuscole,
 spazi e trattini), così da alimentare filtri e statistiche. Se la targa non
 corrisponde a nulla, il rapportino conserva comunque il testo digitato.
 
-### Ore lavorate calcolate
+### Ore lavorate, ordinarie e straordinarie
 
-Le **ore lavorate** non vengono digitate: sono ricavate dagli orari di inizio
-e fine lavoro (mattino + pomeriggio, pausa pranzo esclusa) da
-`lib/reports/hours.ts`, lo stesso calcolo usato nel wizard mentre l'autista
-compila, nel dettaglio, nell'elenco ufficio e nell'export CSV (colonna
-*Ore totali*). Se un orario di fine precede quello di inizio si assume un
-turno oltre la mezzanotte. Non esiste una colonna sul database: gli orari sono
-l'unico dato di partenza, quindi il totale resta coerente anche sui rapportini
-già salvati. `normal_hours` e `overtime_hours` restano invece campi manuali
-(ripartizione ordinario/straordinario decisa da autista e ufficio).
+Nessuna delle tre viene digitata: sono tutte ricavate dagli orari di inizio e
+fine lavoro da `lib/reports/hours.ts`, unico punto in cui il calcolo esiste.
+
+- **Ore lavorate** = fascia mattino + fascia pomeriggio, **pausa pranzo
+  esclusa** (non è tempo lavorato). Se un orario di fine precede quello di
+  inizio si assume un turno oltre la mezzanotte.
+- **Ore ordinarie** = fino alla soglia di **10,5 ore** lavorate
+  (`ORDINARY_HOURS_LIMIT`).
+- **Ore straordinarie** = quanto eccede la soglia.
+
+Lo stesso calcolo alimenta il wizard mentre l'autista compila (ripartizione
+mostrata in tempo reale), il dettaglio, l'elenco ufficio e l'export CSV
+(colonne *Ore totali*, *Ore ordinarie*, *Ore straordinarie*). Gli orari sono
+l'unico dato di partenza, quindi il conteggio vale anche sui rapportini già
+salvati e non può andare fuori sincrono se un orario viene corretto.
+
+Le colonne `normal_hours` e `overtime_hours` restano sul database — scritte
+dal **server** a ogni salvataggio (`lib/reports/actions.ts`), non più inviate
+dal client — per restare interrogabili via SQL. Per riallineare i rapportini
+inseriti prima della regola: `supabase/migrations/0006_hours_from_times.sql`.
 
 ## Flusso stati rapportino
 

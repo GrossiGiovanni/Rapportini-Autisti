@@ -4,7 +4,7 @@ import {
   REPORT_STATUS_LABELS,
   StatusBadge,
 } from "@/components/ui/StatusBadge";
-import { formatWorkedHours } from "@/lib/reports/hours";
+import { formatHours, hoursSplit } from "@/lib/reports/hours";
 import type { ReportDetail } from "@/lib/reports/queries";
 import {
   formatDate,
@@ -33,6 +33,9 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
     checklist,
     history,
   } = detail;
+
+  // Ore ricavate dagli orari: fino a 10h 30m ordinarie, il resto straordinario
+  const hours = hoursSplit(report);
 
   return (
     <div className="space-y-4">
@@ -87,14 +90,14 @@ export function ReportDetailView({ detail, officeView = false }: ReportDetailVie
             value={`${formatTime(report.afternoon_start)} / ${formatTime(report.afternoon_end)}`}
           />
           {/* Calcolate dagli orari, non inserite dall'autista */}
-          <DetailRow label="Ore lavorate" value={formatWorkedHours(report)} />
+          <DetailRow label="Ore lavorate" value={formatHours(hours?.worked)} />
           <DetailRow
-            label="Ore normali"
-            value={formatNumber(report.normal_hours)}
+            label="Ore ordinarie"
+            value={formatHours(hours?.normal)}
           />
           <DetailRow
             label="Ore straordinarie"
-            value={formatNumber(report.overtime_hours)}
+            value={formatHours(hours?.overtime)}
           />
           <DetailRow
             label="Trasferta"

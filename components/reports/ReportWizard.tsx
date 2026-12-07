@@ -9,7 +9,11 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Stepper } from "@/components/ui/Stepper";
 import { CHECKLIST_STATUS_LABELS } from "@/components/ui/StatusBadge";
-import { formatWorkedHours } from "@/lib/reports/hours";
+import {
+  formatHours,
+  hoursSplit,
+  ORDINARY_HOURS_LIMIT,
+} from "@/lib/reports/hours";
 import { cn, todayISO } from "@/lib/utils";
 import type {
   ChecklistStatus,
@@ -139,12 +143,6 @@ export function ReportWizard({
   const [afternoonEnd, setAfternoonEnd] = useState(
     toTimeInput(report?.afternoon_end ?? null)
   );
-  const [normalHours, setNormalHours] = useState(
-    report?.normal_hours != null ? String(report.normal_hours) : ""
-  );
-  const [overtimeHours, setOvertimeHours] = useState(
-    report?.overtime_hours != null ? String(report.overtime_hours) : ""
-  );
   const [transferFlag, setTransferFlag] = useState(
     report?.transfer_flag ?? false
   );
@@ -229,8 +227,7 @@ export function ReportWizard({
       morning_end: morningEnd,
       afternoon_start: afternoonStart,
       afternoon_end: afternoonEnd,
-      normal_hours: normalHours,
-      overtime_hours: overtimeHours,
+      // Ore ordinarie/straordinarie: le calcola il server dagli orari
       transfer_flag: transferFlag,
       transfer_location: transferLocation,
       driver_notes: driverNotes,
@@ -314,8 +311,8 @@ export function ReportWizard({
     )
   );
 
-  // Ore lavorate ricavate dagli orari: aggiornate mentre l'autista digita
-  const workedLabel = formatWorkedHours({
+  // Ore ricavate dagli orari: aggiornate mentre l'autista digita
+  const split = hoursSplit({
     morning_start: morningStart,
     morning_end: morningEnd,
     afternoon_start: afternoonStart,
@@ -568,35 +565,31 @@ export function ReportWizard({
               value={afternoonEnd}
               onChange={(e) => setAfternoonEnd(e.target.value)}
             />
-            <div className="flex items-center justify-between rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
-              <span className="text-sm font-medium text-brand-800">
-                Ore lavorate
-              </span>
-              <span className="text-base font-semibold text-brand-800">
-                {workedLabel}
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Ore normali"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={24}
-                step={0.5}
-                value={normalHours}
-                onChange={(e) => setNormalHours(e.target.value)}
-              />
-              <Input
-                label="Ore straordinarie"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={24}
-                step={0.5}
-                value={overtimeHours}
-                onChange={(e) => setOvertimeHours(e.target.value)}
-              />
+            {/* Ore calcolate dagli orari: nessun campo da compilare */}
+            <div className="rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-brand-800">
+                  Ore lavorate
+                </span>
+                <span className="text-base font-semibold text-brand-800">
+                  {formatHours(split?.worked ?? null)}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-xs text-brand-700">
+                <span>Ordinarie (fino a {formatHours(ORDINARY_HOURS_LIMIT)})</span>
+                <span className="font-medium">
+                  {formatHours(split?.normal ?? null)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-brand-700">
+                <span>Straordinarie</span>
+                <span className="font-medium">
+                  {formatHours(split?.overtime ?? null)}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-brand-700">
+                Calcolate dagli orari, pausa pranzo esclusa.
+              </p>
             </div>
             <label className="flex items-center gap-3 rounded-lg border border-gray-200 p-3">
               <input
@@ -665,11 +658,17 @@ export function ReportWizard({
                     : "—"
                 }
               />
-              <SummaryRow label="Ore lavorate" value={workedLabel} />
-              <SummaryRow label="Ore normali" value={normalHours || "—"} />
+              <SummaryRow
+                label="Ore lavorate"
+                value={formatHours(split?.worked ?? null)}
+              />
+              <SummaryRow
+                label="Ore ordinarie"
+                value={formatHours(split?.normal ?? null)}
+              />
               <SummaryRow
                 label="Ore straordinarie"
-                value={overtimeHours || "—"}
+                value={formatHours(split?.overtime ?? null)}
               />
               <SummaryRow
                 label="Trasferta"
